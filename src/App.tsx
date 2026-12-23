@@ -373,77 +373,168 @@ export default function App() {
         )}
 
         {activeTab === 'matrix' && (
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  Multi-Jurisdiction Compliance Matrix (US vs PH vs NZ vs AU)
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Evaluating <strong>{inputs.projectName}</strong> ({inputs.occupancy},{' '}
-                  {inputs.sprinklered ? 'sprinklered' : 'unsprinklered'}) across all 4 standards simultaneously.
-                </p>
+          <div className="space-y-4">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">
+                    Multi-Jurisdiction Compliance Matrix (US vs PH vs NZ vs AU)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Evaluating <strong>{inputs.projectName}</strong> ({inputs.occupancy},{' '}
+                    {inputs.sprinklered ? 'sprinklered' : 'unsprinklered'}) across all 4 standards simultaneously.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {COUNTRIES.map((c) => {
+                    const sum = allSummaries[c];
+                    return (
+                      <span
+                        key={c}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700"
+                      >
+                        <span>{COUNTRY_STANDARDS[c].flag}</span>
+                        <span className="font-semibold">{c}:</span>
+                        <span className="text-emerald-700 font-medium">{sum.passed}P</span>
+                        {sum.warnings > 0 && (
+                          <span className="text-amber-700 font-semibold">{sum.warnings}W</span>
+                        )}
+                        {sum.failed > 0 && (
+                          <span className="text-rose-700 font-semibold">{sum.failed}F</span>
+                        )}
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                    <th className="py-3 px-4 font-semibold">Design Parameter</th>
-                    <th className="py-3 px-4 font-semibold">Your Plan</th>
-                    {COUNTRIES.map((c) => (
-                      <th key={c} className="py-3 px-4 font-semibold">
-                        {COUNTRY_STANDARDS[c].flag} {c} ({allSummaries[c].scorePct}%)
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {allSummaries.US.results.map((usRule, idx) => (
-                    <tr key={usRule.field} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-4 font-medium text-slate-900">
-                        {usRule.label}
-                        <div className="text-[11px] text-slate-400">{usRule.category}</div>
-                      </td>
-                      <td className="py-3 px-4 font-mono font-semibold text-slate-800">
-                        {formatMeasurement(usRule.actualValue, usRule.unit, unitSystem)}
-                      </td>
-                      {COUNTRIES.map((c) => {
-                        const r = allSummaries[c].results[idx];
-                        return (
-                          <td key={c} className="py-3 px-4">
-                            <div className="flex items-center gap-1.5">
-                              {r.status === 'pass' && (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                              )}
-                              {r.status === 'warning' && (
-                                <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
-                              )}
-                              {r.status === 'fail' && (
-                                <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                              )}
-                              <span
-                                className={`font-medium ${
-                                  r.status === 'pass'
-                                    ? 'text-emerald-700'
-                                    : r.status === 'warning'
-                                    ? 'text-amber-700'
-                                    : 'text-rose-700'
-                                }`}
-                              >
-                                {r.status.toUpperCase()}
+
+              {/* Active Warnings Callout */}
+              {COUNTRIES.some((c) => allSummaries[c].warnings > 0) && (
+                <div className="px-5 py-3.5 bg-amber-50/70 border-b border-amber-200">
+                  <div className="flex items-center gap-2 text-xs font-bold text-amber-900 mb-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                    Warning Details (Parameters At or Near Code Limits)
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {COUNTRIES.flatMap((c) =>
+                      allSummaries[c].results
+                        .filter((r) => r.status === 'warning')
+                        .map((r) => (
+                          <div
+                            key={`${c}-${r.ruleId}`}
+                            className="bg-white/90 border border-amber-200 rounded-lg p-2.5 text-xs space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-slate-900">
+                                {COUNTRY_STANDARDS[c].flag} {c} · {r.label}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-mono text-[11px] font-semibold">
+                                {r.deltaText}
                               </span>
                             </div>
-                            <div className="text-[11px] text-slate-500 mt-0.5">
-                              {r.codeRef}
+                            <div className="text-[11px] text-slate-600">
+                              <strong>Code ({r.codeRef}):</strong> {r.thresholdNote}
                             </div>
-                          </td>
-                        );
-                      })}
+                            <div className="text-[11px] text-amber-900">
+                              <strong>Tip:</strong> {r.remediation}
+                            </div>
+                          </div>
+                        ))
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                      <th className="py-3 px-4 font-semibold">Design Parameter</th>
+                      <th className="py-3 px-4 font-semibold">Your Plan</th>
+                      {COUNTRIES.map((c) => (
+                        <th key={c} className="py-3 px-4 font-semibold">
+                          {COUNTRY_STANDARDS[c].flag} {c} ({allSummaries[c].scorePct}%)
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {allSummaries.US.results.map((usRule, idx) => (
+                      <tr key={usRule.field} className="hover:bg-slate-50/70 align-top">
+                        <td className="py-3 px-4 font-medium text-slate-900">
+                          {usRule.label}
+                          <div className="text-[11px] text-slate-400">{usRule.category}</div>
+                        </td>
+                        <td className="py-3 px-4 font-mono font-semibold text-slate-800 whitespace-nowrap">
+                          {formatMeasurement(usRule.actualValue, usRule.unit, unitSystem)}
+                        </td>
+                        {COUNTRIES.map((c) => {
+                          const r = allSummaries[c].results[idx];
+                          return (
+                            <td
+                              key={c}
+                              className={`py-3 px-4 min-w-[175px] ${
+                                r.status === 'warning'
+                                  ? 'bg-amber-50/40'
+                                  : r.status === 'fail'
+                                  ? 'bg-rose-50/35'
+                                  : ''
+                              }`}
+                            >
+                              <div className="flex items-center gap-1.5">
+                                {r.status === 'pass' && (
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                )}
+                                {r.status === 'warning' && (
+                                  <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+                                )}
+                                {r.status === 'fail' && (
+                                  <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                                )}
+                                <span
+                                  className={`font-semibold ${
+                                    r.status === 'pass'
+                                      ? 'text-emerald-700'
+                                      : r.status === 'warning'
+                                      ? 'text-amber-800'
+                                      : 'text-rose-700'
+                                  }`}
+                                >
+                                  {r.status === 'warning' ? 'WARNING' : r.status.toUpperCase()}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-slate-500 mt-0.5 font-mono">
+                                {r.codeRef}
+                              </div>
+                              {r.status !== 'pass' && (
+                                <div className="mt-1.5 space-y-1 text-[11px] leading-snug">
+                                  <div
+                                    className={`font-medium ${
+                                      r.status === 'warning' ? 'text-amber-900' : 'text-rose-800'
+                                    }`}
+                                  >
+                                    {r.deltaText}
+                                  </div>
+                                  {r.thresholdNote && (
+                                    <div className="text-slate-600">
+                                      Req: {r.thresholdNote}
+                                    </div>
+                                  )}
+                                  {r.status === 'warning' && (
+                                    <div className="text-amber-800/90 italic">
+                                      {r.remediation}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
